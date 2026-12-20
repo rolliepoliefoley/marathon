@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Marathon
 
-## Getting Started
+A lightweight, local-first Jira alternative with an AI planning layer.
 
-First, run the development server:
+- **Projects, epics, stories, tasks, bugs, sub-tasks** with priorities, labels, dates and story points
+- **Custom workflows**: add, rename, recolor, reorder and delete statuses; map each to To do / In progress / Done; WIP limits; hide columns
+- **Board** with drag and drop and **swimlanes** by epic, assignee, priority or type (dragging across lanes reassigns), filters, configurable card fields
+- **Timeline** (Gantt) of epics and their items: drag to move, drag the edge to resize, click to schedule
+- **Dashboard**: burnup, created vs resolved, status breakdown, workload, epic progress, AI estimate accuracy
+- **Codebase connection** (GitHub): file tree, languages, README and merged PRs (size, files, author, time to merge)
+- **PRD/BRD import** (Markdown, text, PDF, .docx): broken into epics, stories and tasks grounded in the codebase, then **AI planning poker** (frontend, backend and QA personas) gives each item points, confidence, rationale and evidence, calibrated on similar merged PRs and your team's completed work
+- **Assignee suggestions / auto-assign** from who completed similar items here and who merged PRs in the same code areas, with a "why them" note
+
+## Run it
 
 ```bash
+npm install
+cp .env.example .env.local   # optional; see below
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. Data lives in `data/marathon.db` (SQLite via Node's built-in `node:sqlite`, so Node 22.5+).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Credentials
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Claude (default provider)**: run `ant auth login` once, or set `ANTHROPIC_API_KEY` in `.env.local`. Model defaults to `claude-opus-5-5` (change it under AI settings).
+- **OpenAI** (optional): `OPENAI_API_KEY`, then pick OpenAI in AI settings.
+- **GitHub**: public repos work without a token, but PR size/file stats and private repos need `GITHUB_TOKEN` (fine-grained, read-only Contents + Pull requests).
+- **Offline demo provider**: no API calls; good for trying the flow.
 
-## Learn More
+## Where things live
 
-To learn more about Next.js, take a look at the following resources:
+- `src/lib/ai/breakdown.ts`: PRD to epics/stories prompt and schema
+- `src/lib/ai/estimate.ts`: planning-poker prompt, evidence gathering, heuristic fallback
+- `src/lib/ai/assign.ts`: explainable assignee scoring
+- `src/lib/ai/provider.ts`: pluggable Claude / OpenAI providers (structured JSON output)
+- `src/lib/github.ts`: repo + PR ingest
+- `src/lib/jobs.ts`: import pipeline (creates items per epic, estimates, assigns)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Sprints
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Plan** in the Backlog: `+ Sprint` creates the next sprint, with dates following the previous one. Drag issues between sprints and the backlog. **Suggest scope** fills a planned sprint from the backlog by priority, up to the team's velocity.
+- **Run**: one active sprint at a time. The Board shows only the active sprint (toggle **All issues**). The Dashboard shows its burndown.
+- **Complete**: records each issue as completed or carried over, then moves unfinished work to the next sprint, a new sprint or the backlog. A sprint closed early ends on that day.
+- **Velocity** is the average completed points of the last 3 closed sprints. It appears in the Backlog capacity bars and on the Dashboard as committed vs completed.
+- **Calibrated estimates**: AI planning poker and the demo heuristic both see sprint history: velocity, completion rate, carry-over rate per point size, and similar items that carried over. Work that resembles past carry-overs is sized up a step. Anything at least half of velocity is flagged for splitting.
+- Closed sprints can't be deleted, because they are the velocity history. `sprint_outcomes` holds the per-issue record.
 
-## Deploy on Vercel
+## Dependencies, milestones and sprint length
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Dependencies**: in the issue window, mark an issue *blocked by* or *blocking* another. Circular dependencies are rejected. Blocked issues carry a red ⛔ tag on the board and backlog until their blockers are done.
+- **Sprint length**: set the default in Project settings (1–4 weeks or any number of days). Planned sprints can be re-chained to the new length. Single sprints can be resized from Edit in the Backlog.
+- **Dates & milestones**: set a project target completion date and milestones in Project settings. Assign epics or issues to a milestone from the issue window. Epic due dates count as deadlines too.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Sprint planning
+
+`Sprint planning` in the sidebar shows:
+- **Current sprint forecast**: done, in progress and the projected finish. The forecast uses the sprint's pace so far and the team's velocity, and it lists the items likely to carry over.
+- **Next sprint**: capacity (team velocity scaled to the sprint length), expected carry-in, work already scheduled, and the room left.
+- **Deadlines**: milestones, epic due dates and the project target, with points left, sprints left, the pace needed and an at-risk flag.
+- **Incomplete work by assignee** in the current sprint, and **the top of the backlog** ranked by priority, then nearest deadline, then backlog order.
+- **Team**: individual velocity (average completed points per sprint over the last 3), open work, likely carry-over and backlog assignments.
+
+**✦ Suggest next sprint** fills the next sprint. Inputs:
+- the current sprint's projected carry-over
+- work already scheduled
+- team and individual velocity
+- deadlines (work due within the sprint comes first, then at-risk milestones)
+- priority and dependencies (blockers must be done, finishing, or picked earlier)
+- who already owns or knows each area
+
+Claude plans the sprint and explains each pick. The built-in planner follows the same rules without AI (demo mode or AI failure). Every plan is checked against the data for unknown issues, dependency gaps and overloads. You can untick items and change assignees before **Add to sprint**. If no planned sprint exists, the next one is created.

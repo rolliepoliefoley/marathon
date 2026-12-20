@@ -1,5 +1,5 @@
 {
-  "name": "sprintwise",
+  "name": "marathon",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -8,13 +8,23 @@
     "start": "next start"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "mammoth": "^1.13.1",
     "next": "16.5.3",
+    "openai": "^7.80.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "recharts": "^3.11.3",
+    "server-only": "^0.0.1",
+    "unpdf": "^3.1.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^26.6.12",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "tailwindcss": "4.3.3",

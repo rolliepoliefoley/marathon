@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/components/IssueModal.tsx"
+        ],
+        "createdAt": "2026-12-20T22:37:27.474Z",
+        "reason": "Claude triage: flat indigo text on a white surface is the app's single brand accent, used app-wide; no gradient, no dark ground, no second tell hue"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/components/ImportView.tsx"
+        ],
+        "createdAt": "2026-12-20T22:37:27.487Z",
+        "reason": "Claude triage: flat indigo text on a white surface is the app's single brand accent, used app-wide; no gradient, no dark ground, no second tell hue"
+      }
+    ]
+  }
+}

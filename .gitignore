@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local database
+/data
+
+# example env file is safe to share
+!.env.example
+
+# local design-check cache (machine paths)
+.impeccable/hook.cache.json
