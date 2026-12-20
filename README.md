@@ -70,3 +70,25 @@ Open http://localhost:3000. Data lives in `data/marathon.db` (SQLite via Node's 
 - who already owns or knows each area
 
 Claude plans the sprint and explains each pick. The built-in planner follows the same rules without AI (demo mode or AI failure). Every plan is checked against the data for unknown issues, dependency gaps and overloads. You can untick items and change assignees before **Add to sprint**. If no planned sprint exists, the next one is created.
+
+## Projection
+
+`Projection` shows when each epic, milestone and the whole project will likely finish, next to its due date.
+
+- **How it's built**:
+  - It starts from the current sprint's forecast, where likely carry-over moves forward.
+  - It keeps your planned sprints as they are; anything over capacity spills into the next sprint.
+  - It fills projected sprints from the rest of the backlog at your velocity, never placing an item before its open blockers.
+  - Unestimated items count as the median estimate.
+- **Range**: the expected date uses average velocity. The bar's grey tail shows the slow end, your slowest recent sprint or −20% until there's history.
+  - *At risk* means on time at the expected pace but late at the slow end.
+- **Backlog order vs AI sequence**: *Backlog order* fills sprints by priority. **✦ Sequence with AI** asks Claude to order the backlog around milestones, due dates, dependency chains and owner bottlenecks, then shows the resulting dates with its rationale and risks. The sequence is saved per project.
+  - It only changes the projection. Use Sprint planning to act on it.
+
+## Source documents
+
+Every epic and item created from an uploaded PRD/BRD carries a 📄 tag:
+- in the issue window and the backlog
+- as an icon on board cards
+
+Click the tag to open the document's text and everything created from it. The backlog's source filter (or `?doc=<id>`) shows only one document's work.

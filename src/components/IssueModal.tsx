@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { ISSUE_TYPES, PRIORITIES, type Issue } from "@/lib/types";
 import { useProject } from "./ProjectShell";
+import { SourceDocTag } from "./SourceDoc";
 import { Avatar, Button, Modal, Points, PriorityIcon, TypeIcon, cx, typeLabel } from "./ui";
 
 export function teamNames(bundle: ReturnType<typeof useProject>["bundle"]): string[] {
@@ -57,6 +58,7 @@ export function IssueModal({ id, onClose }: { id: number; onClose: () => void })
         )}
         <TypeIcon type={issue.type} />
         <span className="font-medium text-slate-700">{issue.key}</span>
+        <SourceDocTag issue={issue} />
         <div className="ml-auto flex gap-1">
           <Button
             size="sm"

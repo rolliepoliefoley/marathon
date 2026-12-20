@@ -18,6 +18,7 @@ import {
   type RepoSnapshot,
   type Status,
   type StatusCategory,
+  type SourceDoc,
 } from "./types";
 
 type Row = Record<string, unknown>;
@@ -128,6 +129,7 @@ export function getBundle(key: string): ProjectBundle | null {
     issues: listIssues(project),
     sprints: listSprints(project.id),
     milestones: listMilestones(project.id),
+    documents: listDocuments(project.id),
     velocity: getVelocity(project.id),
     repo: snap
       ? { syncedAt: snap.syncedAt, prCount: snap.prs.length, fileCount: snap.tree.length, languages: snap.languages }
@@ -326,6 +328,10 @@ export function deleteIssue(id: number) {
 export function createDocument(projectId: number, filename: string, text: string): number {
   const r = db().prepare("INSERT INTO documents (project_id, filename, text) VALUES (?, ?, ?)").run(projectId, filename, text);
   return Number(r.lastInsertRowid);
+}
+
+export function listDocuments(projectId: number): SourceDoc[] {
+  return db().prepare("SELECT id, filename, created_at FROM documents WHERE project_id = ? ORDER BY id DESC").all(projectId) as unknown as SourceDoc[];
 }
 
 export function getDocument(id: number): { id: number; filename: string; text: string } | null {
