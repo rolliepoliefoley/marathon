@@ -55,5 +55,5 @@ jobs:
           claude_args: |
             --model claude-opus-5-5
             --max-turns 60
-            --allowedTools "Bash(npm ci),Bash(npm install:*),Bash(npm run build),Bash(npx tsc:*),Bash(npx next lint:*)"
-            --append-system-prompt "This is a Next.js app; its version may differ from what you know, so read the guides in node_modules/next/dist/docs/ before writing Next.js code. Run npm run build before finishing and fix any errors it reports."
+            --allowedTools "Bash(npm ci),Bash(npm install:*),Bash(npm run build),Bash(npm test),Bash(npx tsc:*),Bash(npx next lint:*)"
+            --append-system-prompt "This is a Next.js app; its version may differ from what you know, so read the guides in node_modules/next/dist/docs/ before writing Next.js code. Run npm run build, and npm test if the repository has tests, before finishing and fix any errors they report."
