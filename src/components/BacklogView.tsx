@@ -4,6 +4,7 @@ import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { api } from "@/lib/client";
+import { backlogGroupSummary } from "@/lib/backlog";
 import type { Issue, Sprint } from "@/lib/types";
 import { PageHeader, useProject } from "./ProjectShell";
 import { BlockedBadge } from "./deps";
@@ -154,7 +155,6 @@ export function BacklogView() {
                   if (docFilter != null && rows.length === 0 && epic?.source_doc_id !== docFilter) return null;
                   const key = `e${epic?.id ?? 0}`;
                   const open = !collapsed.has(key);
-                  const pts = rows.reduce((a, i) => a + (i.story_points ?? 0), 0);
                   const kids = bundle.issues.filter((i) => i.parent_id === epic?.id && i.type !== "epic");
                   const doneCount = kids.filter(isDone).length;
                   return (
@@ -171,7 +171,7 @@ export function BacklogView() {
                         ) : (
                           <span className="font-medium text-slate-600">No epic</span>
                         )}
-                        <span className="ml-2 text-xs text-slate-400">{rows.length} in backlog · {pts} pts</span>
+                        <span className="ml-2 text-xs text-slate-400">{backlogGroupSummary(rows)}</span>
                         {epic && kids.length > 0 && (
                           <div className="ml-auto flex items-center gap-2 text-xs text-slate-500">
                             <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-200">
