@@ -20,6 +20,15 @@
         ],
         "createdAt": "2026-12-20T22:37:27.487Z",
         "reason": "Claude triage: flat indigo text on a white surface is the app's single brand accent, used app-wide; no gradient, no dark ground, no second tell hue"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/components/ProjectionView.tsx"
+        ],
+        "createdAt": "2026-12-20T23:40:39.981Z",
+        "reason": "Claude triage: flat indigo heading text on a white card, the app's single brand accent used app-wide; no gradient, no dark ground, no second tell hue"
       }
     ]
   }

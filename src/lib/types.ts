@@ -145,6 +145,8 @@ export interface RepoSnapshot {
   tree: string[];
   prs: RepoPR[];
   syncedAt: string;
+  /** Mock snapshot from the demo project; there is no GitHub repo behind it. */
+  demo?: boolean;
 }
 
 export interface Job {
@@ -191,14 +193,21 @@ export interface Milestone {
   description: string;
 }
 
+export interface SourceDoc {
+  id: number;
+  filename: string;
+  created_at: string;
+}
+
 export interface ProjectBundle {
   project: Project;
   statuses: Status[];
   issues: Issue[];
   sprints: Sprint[];
   milestones: Milestone[];
+  documents: SourceDoc[];
   velocity: Velocity;
-  repo: { syncedAt: string; prCount: number; fileCount: number; languages: Record<string, number> } | null;
+  repo: { syncedAt: string; prCount: number; fileCount: number; languages: Record<string, number>; demo: boolean } | null;
 }
 
 export type AIProviderName = "claude" | "openai" | "demo";

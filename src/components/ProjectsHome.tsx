@@ -15,6 +15,21 @@ export function ProjectsHome() {
   const [key, setKey] = useState("");
   const [keyTouched, setKeyTouched] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [seeding, setSeeding] = useState(false);
+  const hasDemo = projects?.some((p) => p.key === "DEMO") ?? false;
+
+  const loadDemo = async () => {
+    if (hasDemo && !confirm("Reset the Demo project? Any changes you made to it will be replaced with the original sample data.")) return;
+    setSeeding(true);
+    setErr(null);
+    try {
+      const { key } = await api<{ key: string }>("/api/demo", { method: "POST" });
+      router.push(`/p/${key}/board`);
+    } catch (e) {
+      setErr((e as Error).message);
+      setSeeding(false);
+    }
+  };
 
   useEffect(() => {
     void api<Row[]>("/api/projects").then(setProjects);
@@ -67,6 +82,15 @@ export function ProjectsHome() {
         </Button>
         {err && <div className="w-full text-red-600">{err}</div>}
       </form>
+
+      <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-slate-600">
+        <Button variant={hasDemo ? "ghost" : "secondary"} disabled={seeding || projects === null} onClick={loadDemo}>
+          {seeding ? "Loading demo…" : hasDemo ? "Reset demo project" : "Load demo project"}
+        </Button>
+        <span>
+          A sample project (Trailhead, a trip-planning app) with a mock team, codebase, 4 finished sprints and PR history.
+        </span>
+      </div>
 
       <div className="mt-6">
         {projects === null ? (

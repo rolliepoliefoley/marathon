@@ -29,6 +29,7 @@ const NAV = [
   { href: "board", label: "Board", icon: "▦" },
   { href: "backlog", label: "Backlog", icon: "☰" },
   { href: "planning", label: "Sprint planning", icon: "◎" },
+  { href: "projection", label: "Projection", icon: "◷" },
   { href: "timeline", label: "Timeline", icon: "▬" },
   { href: "dashboard", label: "Dashboard", icon: "◔" },
   { href: "import", label: "Import PRD", icon: "✦" },

@@ -126,6 +126,27 @@ export function ImportView() {
               </>
             )}
           </div>
+          {bundle.repo?.demo && !file && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sky-900">
+              <span>
+                Demo: try the sample PRD, <b>Shared Trip Budget &amp; Expense Splitting</b>.
+              </span>
+              <span className="flex gap-2">
+                <a className="text-xs underline" href="/demo/trailhead-shared-budget-prd.md" target="_blank" rel="noreferrer">
+                  Read it
+                </a>
+                <Button
+                  size="sm"
+                  onClick={async () => {
+                    const res = await fetch("/demo/trailhead-shared-budget-prd.md");
+                    setFile(new File([await res.text()], "trailhead-shared-budget-prd.md", { type: "text/markdown" }));
+                  }}
+                >
+                  Use sample PRD
+                </Button>
+              </span>
+            </div>
+          )}
           <div className="text-center text-xs text-slate-400">or paste it</div>
           <textarea
             className="input min-h-40 font-mono text-xs"

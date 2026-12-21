@@ -1,17 +1,24 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { api } from "@/lib/client";
 import type { Issue, Sprint } from "@/lib/types";
 import { PageHeader, useProject } from "./ProjectShell";
 import { BlockedBadge } from "./deps";
+import { SourceDocTag } from "./SourceDoc";
 import { CompleteSprintDialog, EditSprintDialog, daysLeft, fmtDate, useSprintStats } from "./SprintDialogs";
 import { Avatar, Button, Empty, PriorityIcon, TypeIcon, cx } from "./ui";
 
 export function BacklogView() {
   const { bundle, epics, openIssue, createIssue, patchIssue, refresh, byId } = useProject();
   const [filter, setFilter] = useState<"all" | "open" | "review">("open");
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const docFilter = params.get("doc") ? Number(params.get("doc")) : null;
+  const setDocFilter = (id: number | null) => router.replace(id == null ? pathname : `${pathname}?doc=${id}`);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<Sprint | null>(null);
   const [completing, setCompleting] = useState<Sprint | null>(null);
@@ -25,7 +32,9 @@ export function BacklogView() {
   const inOpenSprint = (i: Issue) => i.sprint_id != null && openSprintIds.has(i.sprint_id);
   const toggle = (k: string) => setCollapsed((c) => { const n = new Set(c); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
-  const matches = (i: Issue) => (filter === "open" ? !isDone(i) : filter === "review" ? i.ai_points != null && (i.ai_confidence ?? 1) < 0.6 : true);
+  const matches = (i: Issue) =>
+    (docFilter == null || i.source_doc_id === docFilter) &&
+    (filter === "open" ? !isDone(i) : filter === "review" ? i.ai_points != null && (i.ai_confidence ?? 1) < 0.6 : true);
   const items = bundle.issues.filter((i) => i.type !== "epic" && !inOpenSprint(i)).filter(matches);
   const groups: { epic: Issue | null; items: Issue[] }[] = [
     ...epics.map((e) => ({ epic: e, items: items.filter((i) => i.parent_id === e.id) })),
@@ -69,6 +78,21 @@ export function BacklogView() {
             </button>
           ))}
         </div>
+        {bundle.documents.length > 0 && (
+          <select
+            className={cx("input h-8 w-56 py-0 text-xs", docFilter != null && "border-sky-400 bg-sky-50")}
+            value={docFilter ?? ""}
+            onChange={(e) => setDocFilter(e.target.value ? Number(e.target.value) : null)}
+            title="Show only issues created from one uploaded document"
+          >
+            <option value="">All sources</option>
+            {bundle.documents.map((d) => (
+              <option key={d.id} value={d.id}>
+                📄 {d.filename} · {new Date(d.created_at + "Z").toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+              </option>
+            ))}
+          </select>
+        )}
         <span title="Average completed points over the last 3 closed sprints">
           Velocity: <b className="text-slate-700">{bundle.velocity.average ?? "–"}</b>
           {bundle.velocity.average != null ? " pts/sprint" : " (complete a sprint to measure)"}
@@ -127,6 +151,7 @@ export function BacklogView() {
               <div className="space-y-3">
                 {groups.map(({ epic, items: rows }) => {
                   if (!epic && rows.length === 0) return null;
+                  if (docFilter != null && rows.length === 0 && epic?.source_doc_id !== docFilter) return null;
                   const key = `e${epic?.id ?? 0}`;
                   const open = !collapsed.has(key);
                   const pts = rows.reduce((a, i) => a + (i.story_points ?? 0), 0);
@@ -140,6 +165,9 @@ export function BacklogView() {
                           <button className="flex items-center gap-2 font-medium hover:text-indigo-700" onClick={() => openIssue(epic.id)}>
                             <TypeIcon type="epic" /> <span className="text-xs text-slate-500">{epic.key}</span> {epic.title}
                           </button>
+                        ) : null}
+                        {epic ? (
+                          <SourceDocTag issue={epic} compact />
                         ) : (
                           <span className="font-medium text-slate-600">No epic</span>
                         )}
@@ -322,6 +350,7 @@ function Row({ issue, onOpen, onPatch, dragging }: { issue: Issue; onOpen: () =>
         {issue.title}
       </button>
       <BlockedBadge issue={issue} />
+      <SourceDocTag issue={issue} compact />
       {issue.carryovers > 0 && (
         <span title={`Carried over from ${issue.carryovers} sprint(s) unfinished`} className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">
           ↻ {issue.carryovers}

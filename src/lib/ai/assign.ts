@@ -1,5 +1,6 @@
 import "server-only";
 import { likelyPaths, prTokens, similarity, tokenize } from "./context";
+import { getVelocity } from "../sprints";
 import type { AssigneeCandidate, Issue, Project, RepoSnapshot, Status } from "../types";
 
 /**
@@ -10,7 +11,11 @@ import type { AssigneeCandidate, Issue, Project, RepoSnapshot, Status } from "..
  *              (title/description tokens, shared labels, same epic)
  *   prScore  - similarity to their merged PRs (titles + files touched), plus
  *              overlap between files they've changed and the item's likely paths
- *   load     - a small penalty per open point already assigned to them
+ *   load     - open points already assigned to them, plus unassigned items already
+ *              suggested for them, measured against their share of team velocity
+ *
+ * Fit (app + PR) is scaled against the best-fitting person, so one prolific
+ * contributor doesn't win everything just by having the most history.
  */
 export function suggestAssignees(
   item: Pick<Issue, "id" | "title" | "description" | "labels" | "parent_id">,
@@ -34,7 +39,7 @@ export function suggestAssignees(
   const paths = repo ? likelyPaths(text, repo.tree, 10) : [];
   const dirs = new Set(paths.map((p) => p.split("/").slice(0, -1).join("/")).filter(Boolean));
 
-  const out: AssigneeCandidate[] = [];
+  const raw: { name: string; fit: number; load: number; appScore: number; prScore: number; reasons: string[] }[] = [];
   for (const [name, login] of team) {
     const reasons: string[] = [];
 
@@ -73,15 +78,30 @@ export function suggestAssignees(
       if (!prs.length) reasons.push(`No merged PRs from @${login} in the synced history`);
     }
 
-    // --- current load
-    const openPts = theirs
-      .filter((i) => !(i.status_id != null && doneIds.has(i.status_id)))
+    // --- current load: assigned open work, plus unassigned work already suggested for them
+    const isOpen = (i: Issue) => i.type !== "epic" && !(i.status_id != null && doneIds.has(i.status_id));
+    const assignedPts = theirs.filter(isOpen).reduce((a, i) => a + (i.story_points ?? 0), 0);
+    const suggestedPts = issues
+      .filter((i) => i.id !== item.id && !i.assignee && i.ai_assignee === name && isOpen(i))
       .reduce((a, i) => a + (i.story_points ?? 0), 0);
-    if (openPts > 0) reasons.push(`${openPts} open points already assigned`);
+    if (assignedPts > 0 || suggestedPts > 0)
+      reasons.push(
+        suggestedPts > 0 ? `${assignedPts} open points assigned, ${suggestedPts} more suggested` : `${assignedPts} open points already assigned`,
+      );
 
-    const score = appScore * 1.2 + prScore - openPts * 0.03;
-    out.push({ name, score: round(score), appScore: round(appScore), prScore: round(prScore), reasons });
+    raw.push({ name, fit: appScore * 1.2 + prScore, load: assignedPts + suggestedPts, appScore, prScore, reasons });
   }
+
+  const maxFit = Math.max(...raw.map((r) => r.fit));
+  // About two sprints of one person's share of velocity costs half a point of fit.
+  const share = Math.max(4, (getVelocity(project.id).average ?? 8 * team.size) / team.size);
+  const out: AssigneeCandidate[] = raw.map((r) => ({
+    name: r.name,
+    score: round((maxFit > 0 ? r.fit / maxFit : 0) - (0.5 * r.load) / (2 * share)),
+    appScore: round(r.appScore),
+    prScore: round(r.prScore),
+    reasons: r.reasons,
+  }));
   return out.sort((a, b) => b.score - a.score).slice(0, 5);
 }
 
@@ -89,6 +109,6 @@ const round = (n: number) => Math.round(n * 100) / 100;
 
 export function explainTop(c: AssigneeCandidate | undefined): string | null {
   if (!c) return null;
-  if (c.score <= 0.05) return "No strong signal yet; suggested by lowest workload.";
+  if (c.appScore + c.prScore <= 0.05) return "No strong signal yet; suggested by lowest workload.";
   return c.reasons.filter((r) => !r.startsWith("No merged")).join("; ") || "Closest match on past work.";
 }

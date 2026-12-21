@@ -15,6 +15,7 @@ import { api } from "@/lib/client";
 import { PRIORITIES, SWIMLANES, type Issue, type Status, type Swimlane } from "@/lib/types";
 import { PageHeader, useProject } from "./ProjectShell";
 import { BlockedBadge } from "./deps";
+import { SourceDocIcon } from "./SourceDoc";
 import { CompleteSprintDialog, daysLeft, fmtDate, useSprintStats } from "./SprintDialogs";
 import { Avatar, Button, Points, PriorityIcon, TypeIcon, cx, typeLabel } from "./ui";
 
@@ -298,6 +299,7 @@ function CardBody({ issue, dragging }: { issue: Issue; dragging?: boolean }) {
         {f.priority && <PriorityIcon priority={issue.priority} />}
         <span>{issue.key}</span>
         <BlockedBadge issue={issue} />
+        <SourceDocIcon issue={issue} />
         <span className="ml-auto flex items-center gap-1.5">
           {f.aiBadge && !issue.assignee && issue.ai_assignee && (
             <span title={`Suggested: ${issue.ai_assignee}${issue.ai_assignee_reason ? ` (${issue.ai_assignee_reason})` : ""}`} className="opacity-50">
