@@ -132,7 +132,7 @@ export function getBundle(key: string): ProjectBundle | null {
     documents: listDocuments(project.id),
     velocity: getVelocity(project.id),
     repo: snap
-      ? { syncedAt: snap.syncedAt, prCount: snap.prs.length, fileCount: snap.tree.length, languages: snap.languages }
+      ? { syncedAt: snap.syncedAt, prCount: snap.prs.length, fileCount: snap.tree.length, languages: snap.languages, demo: !!snap.demo }
       : null,
   };
 }

@@ -92,3 +92,16 @@ Every epic and item created from an uploaded PRD/BRD carries a 📄 tag:
 - as an icon on board cards
 
 Click the tag to open the document's text and everything created from it. The backlog's source filter (or `?doc=<id>`) shows only one document's work.
+
+## Demo project
+
+On the Projects page, **Load demo project** creates `DEMO`, a sample team building *Trailhead*, a group trip-planning web app. It is all mock data, made to show what Marathon does with real history:
+- **Team:** four developers (frontend, backend, full-stack and platform), each with a GitHub login.
+- **Codebase:** a mock snapshot with a file tree, README, languages and 52 merged PRs. PR titles carry issue keys, so each issue shows its pull requests. There is no real GitHub repo behind it, so resync is turned off.
+- **Sprints:** 4 closed sprints with velocity history (23 → 29 points, including carry-over), an active sprint, a part-filled planned sprint, a backlog with dependencies, a **Public beta** milestone and a project target date.
+
+Clicking the button again resets the project. The project's seed lives in `src/lib/demo/`.
+
+**Demo script:** open **Import PRD** and click **Use sample PRD** (`public/demo/trailhead-shared-budget-prd.md`, a shared trip budget and expense-splitting feature). Claude breaks it into epics and stories, estimates each one against the team's past work and PRs, and suggests assignees. Then:
+- **Projection** shows the new work pushing the Public beta date back. **✦ Sequence with AI** reorders the backlog to protect it.
+- **Sprint planning → ✦ Suggest next sprint** fills the planned sprint up to the team's velocity.

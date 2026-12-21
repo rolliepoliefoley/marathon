@@ -275,7 +275,7 @@ function GitHubSection() {
     >
       <div className="flex gap-2">
         <input className="input max-w-md" placeholder="owner/repo or https://github.com/owner/repo" value={repo} onChange={(e) => setRepo(e.target.value)} />
-        <Button variant="primary" disabled={busy || !repo.trim()} onClick={() => sync(true)}>
+        <Button variant="primary" disabled={busy || !repo.trim() || !!bundle.repo?.demo} onClick={() => sync(true)}>
           {busy ? "Syncing…" : p.repo_owner ? "Save & resync" : "Connect"}
         </Button>
         {p.repo_owner && (
@@ -292,6 +292,12 @@ function GitHubSection() {
           </Button>
         )}
       </div>
+      {bundle.repo?.demo && (
+        <div className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-amber-900">
+          This is the demo project&apos;s mock codebase: a sample file tree and {bundle.repo.prCount} merged PRs. There is no GitHub repo behind it, so
+          resyncing isn&apos;t available. Use Reset demo project on the Projects page to restore it.
+        </div>
+      )}
       {bundle.repo && (
         <div className="mt-3 text-slate-600">
           Last synced {new Date(bundle.repo.syncedAt).toLocaleString()} · {bundle.repo.fileCount} files · {bundle.repo.prCount} merged PRs ·{" "}

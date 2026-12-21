@@ -1,6 +1,6 @@
 import { handle, ok, requireProject } from "@/lib/api";
 import { parseRepo, syncRepo } from "@/lib/github";
-import { saveRepoSnapshot, updateProject } from "@/lib/store";
+import { getRepoSnapshot, saveRepoSnapshot, updateProject } from "@/lib/store";
 import { db } from "@/lib/db";
 
 /** Body: { repo?: "owner/name" | URL } - connects (if given) and syncs. */
@@ -8,6 +8,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/projects/[key]/
   const { key } = await ctx.params;
   return handle(async () => {
     let project = requireProject(key);
+    if (getRepoSnapshot(project.id)?.demo) throw new Error("The demo project uses a mock codebase; there is no GitHub repo to sync");
     const body = (await req.json().catch(() => ({}))) as { repo?: string };
     if (body.repo) {
       const r = parseRepo(body.repo);

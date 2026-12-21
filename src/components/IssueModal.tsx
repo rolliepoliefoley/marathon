@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
-import { ISSUE_TYPES, PRIORITIES, type Issue } from "@/lib/types";
+import { ISSUE_TYPES, PRIORITIES, type Issue, type RepoPR } from "@/lib/types";
 import { useProject } from "./ProjectShell";
 import { SourceDocTag } from "./SourceDoc";
 import { Avatar, Button, Modal, Points, PriorityIcon, TypeIcon, cx, typeLabel } from "./ui";
@@ -163,6 +163,7 @@ export function IssueModal({ id, onClose }: { id: number; onClose: () => void })
             </section>
           )}
           {issue.type !== "epic" && <Dependencies issue={issue} onError={setErr} />}
+          <LinkedPRs issue={issue} />
           {err && <div className="rounded-md bg-red-50 px-3 py-2 text-red-700">{err}</div>}
         </div>
 
@@ -421,5 +422,80 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <div className="label">{label}</div>
       {children}
     </div>
+  );
+}
+
+type LinkedPR = RepoPR & { issueKey: string | null };
+
+/** Merged PRs whose title mentions this issue's key (or, for an epic, its children's keys). */
+function LinkedPRs({ issue }: { issue: Issue }) {
+  const { bundle } = useProject();
+  const [data, setData] = useState<{ prs: LinkedPR[]; repo: { owner: string; repo: string; demo: boolean } | null } | null>(null);
+  useEffect(() => {
+    let live = true;
+    void api<{ prs: LinkedPR[]; repo: { owner: string; repo: string; demo: boolean } | null }>(`/api/issues/${issue.id}/prs`)
+      .then((d) => live && setData(d))
+      .catch(() => live && setData({ prs: [], repo: null }));
+    return () => {
+      live = false;
+    };
+  }, [issue.id]);
+  if (!bundle.repo || !data) return null;
+  const { prs, repo } = data;
+  const isEpic = issue.type === "epic";
+  return (
+    <section>
+      <div className="label">
+        Pull requests{prs.length > 0 && <span className="ml-1 font-normal normal-case text-slate-400">· {prs.length} merged</span>}
+      </div>
+      {prs.length === 0 ? (
+        <div className="rounded-md border border-dashed border-slate-200 px-3 py-2.5 text-xs text-slate-500">
+          No merged PRs mention {isEpic ? "this epic's items" : <code className="rounded bg-slate-100 px-1">{issue.key}</code>} yet. Put the key in a PR title to link it.
+        </div>
+      ) : (
+        <div className="divide-y divide-slate-100 rounded-md border border-slate-200">
+          {prs.slice(0, 12).map((p) => {
+            const title = p.title.replace(new RegExp(`^\\[?${p.issueKey ?? "@@"}\\]?:?\\s*`, "i"), "");
+            const body = (
+              <>
+                <span className="w-12 shrink-0 font-mono text-xs text-slate-500">#{p.number}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">
+                    {isEpic && p.issueKey && <span className="mr-1.5 text-xs text-slate-500">{p.issueKey}</span>}
+                    {title}
+                  </span>
+                  <span className="block text-xs text-slate-500">
+                    {p.author ?? "unknown"} · merged {new Date(p.mergedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} ·{" "}
+                    {p.hoursToMerge < 24 ? `${Math.round(p.hoursToMerge)}h` : `${Math.round(p.hoursToMerge / 24)}d`} to merge
+                    {p.changedFiles != null && ` · ${p.changedFiles} files`}
+                  </span>
+                </span>
+                {p.additions != null && (
+                  <span className="shrink-0 whitespace-nowrap font-mono text-xs">
+                    <span className="text-emerald-700">+{p.additions}</span> <span className="text-red-700">−{p.deletions ?? 0}</span>
+                  </span>
+                )}
+              </>
+            );
+            return repo && !repo.demo ? (
+              <a
+                key={p.number}
+                href={`https://github.com/${repo.owner}/${repo.repo}/pull/${p.number}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-2 px-3 py-2 hover:bg-slate-50"
+              >
+                {body}
+              </a>
+            ) : (
+              <div key={p.number} className="flex items-center gap-2 px-3 py-2" title={p.files.join("\n")}>
+                {body}
+              </div>
+            );
+          })}
+          {prs.length > 12 && <div className="px-3 py-1.5 text-xs text-slate-500">+{prs.length - 12} more</div>}
+        </div>
+      )}
+    </section>
   );
 }

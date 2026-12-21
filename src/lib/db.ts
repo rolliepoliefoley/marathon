@@ -160,9 +160,10 @@ export function db(): DatabaseSync {
   return g.__marathonDb;
 }
 
-/** Run fn inside a transaction. */
+/** Run fn inside a transaction. Nested calls join the outer transaction. */
 export function tx<T>(fn: () => T): T {
   const d = db();
+  if (d.isTransaction) return fn();
   d.exec("BEGIN");
   try {
     const r = fn();
